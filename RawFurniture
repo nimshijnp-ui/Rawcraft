@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RawCraft — Handcrafted Custom Furniture</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #2C1810; --accent: #C4A77D; --accent-hover: #B8986A;
+            --bg-cream: #FAF7F2; --bg-warm: #F5F0E8; --text-dark: #1A1A1A;
+            --text-muted: #6B6B6B; --white: #FFFFFF; --border: #E8E0D4;
+            --success: #4CAF50; --error: #E74C3C;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; color: var(--text-dark); background: var(--bg-cream); line-height: 1.6; }
+        h1, h2, h3, h4 { font-family: 'Playfair Display', serif; font-weight: 600; }
+        .loading { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        nav { position: fixed; top: 0; width: 100%; background: rgba(250, 247, 242, 0.95); backdrop-filter: blur(10px); z-index: 1000; padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .logo { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; color: var(--primary); text-decoration: none; letter-spacing: -0.5px; }
+        .logo span { color: var(--accent); }
+        .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+        .nav-links a { text-decoration: none; color: var(--text-dark); font-weight: 500; font-size: 0.95rem; transition: color 0.3s; position: relative; }
+        .nav-links a::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 2px; background: var(--accent); transition: width 0.3s; }
+        .nav-links a:hover::after { width: 100%; }
+        .nav-links a:hover { color: var(--accent); }
+        .mobile-menu-btn { display: none; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--primary); }
+
+        .hero { min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8rem 5% 4rem; background: linear-gradient(135deg, var(--bg-cream) 0%, var(--bg-warm) 100%); position: relative; overflow: hidden; }
+        .hero::before { content: ''; position: absolute; top: -50%; right: -20%; width: 600px; height: 600px; background: radial-gradient(circle, rgba(196, 167, 125, 0.15) 0%, transparent 70%); border-radius: 50%; }
+        .hero-content { max-width: 800px; position: relative; z-index: 1; }
+        .hero-badge { display: inline-block; padding: 0.5rem 1.5rem; background: var(--primary); color: var(--accent); font-size: 0.85rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 2rem; border-radius: 2px; }
+        .hero h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1.1; margin-bottom: 1.5rem; color: var(--primary); }
+        .hero h1 em { font-style: italic; color: var(--accent); }
+        .hero p { font-size: 1.25rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 2.5rem; font-weight: 300; }
+        .btn { display: inline-block; padding: 1rem 2.5rem; background: var(--accent); color: var(--white); text-decoration: none; font-weight: 600; font-size: 1rem; border-radius: 2px; transition: all 0.3s; border: 2px solid var(--accent); cursor: pointer; }
+        .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 10px 30px rgba(196, 167, 125, 0.3); }
+        .btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); margin-left: 1rem; }
+        .btn-outline:hover { background: var(--primary); color: var(--white); }
+        .hero-stats { display: flex; justify-content: center; gap: 4rem; margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+        .stat { text-align: center; }
+        .stat-number { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; color: var(--primary); }
+        .stat-label { font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        section { padding: 6rem 5%; }
+        .section-header { text-align: center; max-width: 700px; margin: 0 auto 4rem; }
+        .section-header h2 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 1rem; color: var(--primary); }
+        .section-header p { color: var(--text-muted); font-size: 1.1rem; }
+
+        .story { background: var(--white); }
+        .story-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; max-width: 1200px; margin: 0 auto; }
+        .story-image { position: relative; border-radius: 4px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.1); }
+        .story-image img { width: 100%; height: 500px; object-fit: cover; display: block; }
+        .story-image::after { content: ''; position: absolute; bottom: -20px; right: -20px; width: 100%; height: 100%; border: 3px solid var(--accent); border-radius: 4px; z-index: -1; }
+        .story-content h3 { font-size: 2rem; margin-bottom: 1.5rem; color: var(--primary); }
+        .story-content p { margin-bottom: 1.5rem; color: var(--text-muted); line-height: 1.8; }
+        .story-features { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2rem; }
+        .feature-item { display: flex; align-items: flex-start; gap: 1rem; }
+        .feature-icon { width: 40px; height: 40px; background: var(--bg-warm); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+        .feature-text h4 { font-family: 'Inter', sans-serif; font-weight: 600; margin-bottom: 0.25rem; color: var(--primary); }
+        .feature-text p { font-size: 0.9rem; margin: 0; }
+
+        .products { background: var(--bg-cream); }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto; }
+        .product-card { background: var(--white); border-radius: 4px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06); transition: all 0.4s; cursor: pointer; }
+        .product-card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(0,0,0,0.12); }
+        .product-image { position: relative; height: 280px; overflow: hidden; background: var(--bg-warm); }
+        .product-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s; }
+        .product-card:hover .product-image img { transform: scale(1.05); }
+        .product-badge { position: absolute; top: 1rem; left: 1rem; padding: 0.4rem 1rem; background: var(--primary); color: var(--accent); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .product-info { padding: 1.5rem; }
+        .product-info h3 { font-size: 1.3rem; margin-bottom: 0.5rem; color: var(--primary); }
+        .product-info p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1rem; }
+        .product-footer { display: flex; justify-content: space-between; align-items: center; }
+        .price { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+        .price span { font-size: 0.9rem; color: var(--text-muted); font-weight: 400; }
+        .btn-small { padding: 0.6rem 1.2rem; font-size: 0.85rem; }
+        .btn-view-3d { background: var(--primary); color: var(--accent); border-color: var(--primary); margin-right: 0.5rem; }
+        .btn-view-3d:hover { background: var(--accent); color: var(--primary); }
+
+        .custom { background: var(--primary); color: var(--white); text-align: center; }
+        .custom .section-header h2, .custom .section-header p { color: var(--white); }
+        .custom .section-header p { opacity: 0.8; }
+        .process-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; max-width: 1000px; margin: 0 auto; }
+        .step { padding: 2rem; position: relative; }
+        .step-number { width: 60px; height: 60px; background: var(--accent); color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; margin: 0 auto 1.5rem; }
+        .step h3 { font-size: 1.2rem; margin-bottom: 0.5rem; color: var(--accent); }
+        .step p { font-size: 0.95rem; opacity: 0.8; line-height: 1.6; }
+        .step:not(:last-child)::after { content: '→'; position: absolute; top: 3rem; right: -1.5rem; color: var(--accent); font-size: 1.5rem; opacity: 0.5; }
+        .custom-cta { margin-top: 3rem; }
+        .custom-cta .btn { background: var(--accent); border-color: var(--accent); color: var(--primary); font-weight: 700; }
+        .custom-cta .btn:hover { background: var(--white); border-color: var(--white); }
+
+        .contact { background: var(--white); }
+        .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; max-width: 1100px; margin: 0 auto; }
+        .contact-info h3 { font-size: 1.8rem; margin-bottom: 1rem; color: var(--primary); }
+        .contact-info > p { color: var(--text-muted); margin-bottom: 2rem; }
+        .contact-detail { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; }
+        .contact-detail .icon { width: 45px; height: 45px; background: var(--bg-warm); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+        .contact-detail h4 { font-family: 'Inter', sans-serif; font-weight: 600; margin-bottom: 0.25rem; color: var(--primary); }
+        .contact-detail p { color: var(--text-muted); font-size: 0.95rem; }
+        .contact-form { background: var(--bg-cream); padding: 2.5rem; border-radius: 4px; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--primary); font-size: 0.9rem; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 1rem; background: var(--white); transition: border-color 0.3s; }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: var(--accent); }
+        .form-group textarea { resize: vertical; min-height: 120px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+        footer { background: var(--primary); color: var(--white); padding: 3rem 5%; text-align: center; }
+        .footer-logo { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; color: var(--accent); margin-bottom: 1rem; }
+        .footer-tagline { opacity: 0.7; margin-bottom: 2rem; }
+        .footer-links { display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem; }
+        .footer-links a { color: var(--white); text-decoration: none; opacity: 0.7; transition: opacity 0.3s; }
+        .footer-links a:hover { opacity: 1; color: var(--accent); }
+        .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 2rem; opacity: 0.5; font-size: 0.9rem; }
+
+        .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--primary); color: var(--white); padding: 1rem 2rem; border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transform: translateY(100px); opacity: 0; transition: all 0.4s; z-index: 9999; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--error); }
+
+        .fade-in { opacity: 0; transform: translateY(30px); transition: all 0.8s ease; }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        /* Chat Widget */
+        .chat-widget { position: fixed; bottom: 2rem; right: 2rem; z-index: 9998; }
+        .chat-toggle { width: 60px; height: 60px; border-radius: 50%; background: var(--accent, #C4A77D); color: white; border: none; cursor: pointer; font-size: 1.5rem; box-shadow: 0 4px 20px rgba(196, 167, 125, 0.4); transition: all 0.3s; display: flex; align-items: center; justify-content: center; }
+        .chat-toggle:hover { transform: scale(1.1); }
+        .chat-container { position: fixed; bottom: 6rem; right: 2rem; width: 380px; max-height: 600px; background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); display: none; flex-direction: column; overflow: hidden; z-index: 9999; border: 1px solid var(--border, #E8E0D4); }
+        .chat-container.active { display: flex; }
+        .chat-header { background: var(--primary, #2C1810); color: white; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+        .chat-header h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; }
+        .chat-header .status { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; opacity: 0.8; }
+        .chat-header .status-dot { width: 8px; height: 8px; background: #4CAF50; border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .chat-close { background: none; border: none; color: white; font-size: 1.2rem; cursor: pointer; opacity: 0.7; }
+        .chat-close:hover { opacity: 1; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; max-height: 400px; }
+        .message { max-width: 85%; padding: 0.75rem 1rem; border-radius: 12px; font-size: 0.9rem; line-height: 1.5; animation: messageSlide 0.3s ease; }
+        @keyframes messageSlide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .message.bot { background: var(--bg-cream, #FAF7F2); color: var(--text-dark, #1A1A1A); align-self: flex-start; border-bottom-left-radius: 4px; }
+        .message.user { background: var(--accent, #C4A77D); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .message.bot .bot-name { font-size: 0.75rem; font-weight: 600; color: var(--accent, #C4A77D); margin-bottom: 0.25rem; }
+        .quick-replies { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1rem 0.5rem; }
+        .quick-reply-btn { padding: 0.4rem 0.8rem; background: white; border: 1px solid var(--border, #E8E0D4); border-radius: 16px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+        .quick-reply-btn:hover { background: var(--accent, #C4A77D); color: white; border-color: var(--accent, #C4A77D); }
+        .chat-input-area { padding: 1rem; border-top: 1px solid var(--border, #E8E0D4); display: flex; gap: 0.5rem; }
+        .chat-input { flex: 1; padding: 0.75rem 1rem; border: 1px solid var(--border, #E8E0D4); border-radius: 24px; font-family: inherit; font-size: 0.9rem; outline: none; }
+        .chat-input:focus { border-color: var(--accent, #C4A77D); }
+        .chat-send { width: 40px; height: 40px; border-radius: 50%; background: var(--accent, #C4A77D); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .chat-send:hover { background: var(--primary, #2C1810); }
+        .chat-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* 3D Viewer Modal */
+        .viewer-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 10000; padding: 2rem; }
+        .viewer-modal-overlay.active { display: flex; }
+        .viewer-modal { background: var(--bg-cream); border-radius: 12px; width: 100%; max-width: 900px; max-height: 90vh; overflow-y: auto; position: relative; }
+        .viewer-modal-close { position: absolute; top: 1rem; right: 1rem; background: var(--primary); color: white; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; z-index: 10; }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: var(--bg-cream); flex-direction: column; padding: 2rem; gap: 1.5rem; border-bottom: 1px solid var(--border); }
+            .nav-links.active { display: flex; }
+            .mobile-menu-btn { display: block; }
+            .hero-stats { flex-direction: column; gap: 2rem; }
+            .story-grid, .contact-grid { grid-template-columns: 1fr; }
+            .story-image::after { display: none; }
+            .process-steps { grid-template-columns: 1fr; }
+            .step:not(:last-child)::after { display: none; }
+            .story-features { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .btn-outline { margin-left: 0; margin-top: 1rem; }
+            .chat-container { width: calc(100vw - 2rem); right: 1rem; left: 1rem; bottom: 5rem; }
+            .chat-widget { bottom: 1rem; right: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <nav id="navbar">
+        <a href="#" class="logo">Raw<span>Craft</span></a>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#story">Our Story</a></li>
+            <li><a href="#products">Collection</a></li>
+            <li><a href="#custom">Custom Orders</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+        <button class="mobile-menu-btn" onclick="toggleMenu()">☰</button>
+    </nav>
+
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <div class="hero-badge">Handcrafted in Small Batches</div>
+            <h1>Furniture With <em>Character</em>,<br>Built to Last Generations</h1>
+            <p>Every piece tells a story. We craft custom furniture from sustainably sourced solid wood, designed around your life and built to become tomorrow's heirlooms.</p>
+            <div>
+                <a href="#products" class="btn">Explore Collection</a>
+                <a href="#custom" class="btn btn-outline">Start Custom Order</a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat"><div class="stat-number" id="stat-pieces">150+</div><div class="stat-label">Custom Pieces</div></div>
+                <div class="stat"><div class="stat-number">12</div><div class="stat-label">Wood Species</div></div>
+                <div class="stat"><div class="stat-number">100%</div><div class="stat-label">Solid Wood</div></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="story" id="story">
+        <div class="section-header fade-in"><h2>Our Story</h2><p>From a small garage workshop to a trusted name in bespoke furniture.</p></div>
+        <div class="story-grid fade-in">
+            <div class="story-image"><img src="https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=800&q=80" alt="Woodworking workshop"></div>
+            <div class="story-content">
+                <h3>Where Raw Meets Refined</h3>
+                <p>RawCraft was born from a simple belief: furniture should be honest. No veneers, no particle board, no shortcuts. Just solid wood, skilled hands, and designs that honor both the material and the maker.</p>
+                <p>What started as weekend projects in a cramped garage has grown into a studio where every commission is a collaboration.</p>
+                <div class="story-features">
+                    <div class="feature-item"><div class="feature-icon">🌳</div><div class="feature-text"><h4>Sustainable Sourcing</h4><p>Reclaimed and FSC-certified woods</p></div></div>
+                    <div class="feature-item"><div class="feature-icon">✋</div><div class="feature-text"><h4>Hand-Finished</h4><p>Traditional joinery & natural oils</p></div></div>
+                    <div class="feature-item"><div class="feature-icon">📐</div><div class="feature-text"><h4>Made to Measure</h4><p>Fully customizable dimensions</p></div></div>
+                    <div class="feature-item"><div class="feature-icon">🛡️</div><div class="feature-text"><h4>Lifetime Warranty</h4><p>Built to outlast trends</p></div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="products" id="products">
+        <div class="section-header fade-in"><h2>The Collection</h2><p>Browse our signature pieces — each one available in custom sizes, wood types, and finishes.</p></div>
+        <div class="products-grid" id="productsGrid">
+            <div style="grid-column: 1/-1; text-align: center; padding: 3rem;"><div class="loading"></div><p style="margin-top: 1rem; color: var(--text-muted);">Loading collection...</p></div>
+        </div>
+    </section>
+
+    <section class="custom" id="custom">
+        <div class="section-header fade-in"><h2>Your Vision, Our Craft</h2><p>Can't find exactly what you're looking for? Let's build it together.</p></div>
+        <div class="process-steps fade-in">
+            <div class="step"><div class="step-number">1</div><h3>Share Your Idea</h3><p>Send us sketches, photos, or just a description.</p></div>
+            <div class="step"><div class="step-number">2</div><h3>Design Together</h3><p>We refine dimensions, wood choice, and finish.</p></div>
+            <div class="step"><div class="step-number">3</div><h3>Watch It Build</h3><p>Receive photo updates at every stage.</p></div>
+            <div class="step"><div class="step-number">4</div><h3>Delivered & Installed</h3><p>White-glove delivery with final inspection.</p></div>
+        </div>
+        <div class="custom-cta fade-in"><a href="#contact" class="btn">Start Your Project</a></div>
+    </section>
+
+    <section class="contact" id="contact">
+        <div class="section-header fade-in"><h2>Get In Touch</h2><p>Ready to start your piece? Have questions? We're here to help.</p></div>
+        <div class="contact-grid fade-in">
+            <div class="contact-info">
+                <h3>Let's Build Something Together</h3>
+                <p>Whether you're starting from scratch or adapting a collection piece, every project begins with a conversation.</p>
+                <div class="contact-detail"><div class="icon">📍</div><div><h4>Studio</h4><p>142 Timber Lane, Portland, OR 97205</p></div></div>
+                <div class="contact-detail"><div class="icon">📧</div><div><h4>Email</h4><p>hello@rawcraft.co</p></div></div>
+                <div class="contact-detail"><div class="icon">📞</div><div><h4>Phone</h4><p>(503) 555-0147</p></div></div>
+                <div class="contact-detail"><div class="icon">⏰</div><div><h4>Studio Hours</h4><p>Mon–Fri: 9am – 6pm | Sat: By appointment</p></div></div>
+            </div>
+            <form class="contact-form" id="contactForm" onsubmit="handleSubmit(event)">
+                <div class="form-row">
+                    <div class="form-group"><label for="name">Full Name *</label><input type="text" id="name" placeholder="Your name" required></div>
+                    <div class="form-group"><label for="email">Email Address *</label><input type="email" id="email" placeholder="you@example.com" required></div>
+                </div>
+                <div class="form-group"><label for="phone">Phone (optional)</label><input type="tel" id="phone" placeholder="(555) 123-4567"></div>
+                <div class="form-group"><label for="interest">I'm Interested In *</label><select id="interest" required><option value="">Select an option...</option><option value="custom">Fully Custom Piece</option><option value="collection">Collection Piece (Customized)</option><option value="consultation">Design Consultation</option><option value="other">Something Else</option></select></div>
+                <div class="form-group"><label for="details">Tell Us About Your Project *</label><textarea id="details" placeholder="Dimensions, wood preferences, style inspiration, timeline..." required></textarea></div>
+                <button type="submit" class="btn" id="submitBtn" style="width: 100%;"><span id="btnText">Send Inquiry</span></button>
+            </form>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-logo">RawCraft</div>
+        <p class="footer-tagline">Handcrafted furniture for intentional living.</p>
+        <div class="footer-links"><a href="#home">Home</a><a href="#story">Story</a><a href="#products">Collection</a><a href="#custom">Custom</a><a href="#contact">Contact</a></div>
+        <div class="footer-bottom">&copy; 2026 RawCraft. All rights reserved. Built with care in Portland, OR.</div>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- 3D VIEWER MODAL -->
+    <div class="viewer-modal-overlay" id="viewerModal" onclick="if(event.target===this)closeViewer()">
+        <div class="viewer-modal">
+            <button class="viewer-modal-close" onclick="closeViewer()">✕</button>
+            <div id="viewerContent"></div>
+        </div>
+    </div>
+
+    <!-- AI CHAT WIDGET -->
+    <div class="chat-widget">
+        <button class="chat-toggle" onclick="toggleChat()" id="chatToggleBtn">💬</button>
+    </div>
+    <div class="chat-container" id="chatContainer">
+        <div class="chat-header">
+            <div>
+                <h3>🪵 RawCraft Assistant</h3>
+                <div class="status"><span class="status-dot"></span><span>Online now</span></div>
+            </div>
+            <button class="chat-close" onclick="toggleChat()">✕</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="bot-name">🤖 RawCraft AI</div>
+                Hi there! I'm your RawCraft furniture assistant. I can help you with wood types, custom orders, pricing, delivery, and more. What can I help you with today?
+            </div>
+        </div>
+        <div class="quick-replies" id="quickReplies">
+            <button class="quick-reply-btn" onclick="sendQuickReply('What wood types do you offer?')">Wood Types</button>
+            <button class="quick-reply-btn" onclick="sendQuickReply('How long does a custom order take?')">Lead Times</button>
+            <button class="quick-reply-btn" onclick="sendQuickReply('Do you deliver?')">Delivery</button>
+            <button class="quick-reply-btn" onclick="sendQuickReply('Can I customize dimensions?')">Customization</button>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Type your question..." onkeypress="if(event.key==='Enter')sendMessage()">
+            <button class="chat-send" id="chatSendBtn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+    <script>
+    // ====== SUPABASE CONFIGURATION ======
+    const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+    const SUPABASE_KEY = 'YOUR-ANON-KEY';
+    let supabaseClient;
+    let supabaseLib = window.supabase;
+
+    // ====== INITIALIZATION ======
+    document.addEventListener('DOMContentLoaded', () => {
+        try {
+            const { createClient } = supabaseLib;
+            supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+            loadProducts();
+            setupRealtime();
+            console.log('RawCraft backend connected');
+        } catch (err) {
+            console.error('Backend connection failed:', err);
+            showFallbackProducts();
+        }
+        
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => document.getElementById('navLinks').classList.remove('active'));
+        });
+        
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            navbar.style.boxShadow = window.scrollY > 50 ? '0 2px 20px rgba(0,0,0,0.08)' : 'none';
+        });
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    });
+
+    // ====== PRODUCTS ======
+    async function loadProducts() {
+        try {
+            const { data: products, error } = await supabaseClient
+                .from('products').select('*').eq('is_active', true)
+                .order('is_featured', { ascending: false }).order('created_at', { ascending: false });
+            if (error) throw error;
+            if (products && products.length > 0) {
+                renderProducts(products);
+                document.getElementById('stat-pieces').textContent = products.length + '+';
+            } else showFallbackProducts();
+        } catch (err) { showFallbackProducts(); }
+    }
+
+    function renderProducts(products) {
+        const grid = document.getElementById('productsGrid');
+        if (!grid) return;
+        grid.innerHTML = products.map(product => `
+            <div class="product-card fade-in visible">
+                <div class="product-image">
+                    <img src="${product.image_url || 'https://via.placeholder.com/600x400?text=RawCraft'}" alt="${product.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/600x400?text=RawCraft'">
+                    ${product.badge ? `<span class="product-badge">${product.badge}</span>` : ''}
+                </div>
+                <div class="product-info">
+                    <h3>${product.name}</h3>
+                    <p>${product.description}</p>
+                    <div class="product-footer">
+                        <div class="price">${product.price_note || 'From $' + product.price.toLocaleString()} <span>custom</span></div>
+                        <div>
+                            <button class="btn btn-small btn-view-3d" onclick="open3DViewer('${product.slug}', '${product.name.replace(/'/g, "\\'")}')">🎨 3D</button>
+                            <button class="btn btn-small" onclick="inquireAboutProduct('${product.id}', '${product.name.replace(/'/g, "\\'")}')">Inquire</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function showFallbackProducts() {
+        const fallback = [
+            { name: 'The Gather Table', description: 'Solid oak dining table with live edge detail.', price_note: 'From $2,400', image_url: 'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?w=600&q=80', badge: 'Bestseller', slug: 'gather-table' },
+            { name: 'Heritage Bookshelf', description: 'Modular walnut shelving with brass hardware.', price_note: 'From $1,800', image_url: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=600&q=80', badge: null, slug: 'heritage-bookshelf' },
+            { name: 'Kai Coffee Table', description: 'Low-profile ash table with hand-rubbed finish.', price_note: 'From $950', image_url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&q=80', badge: 'New', slug: 'kai-coffee-table' },
+            { name: 'Summit Bed Frame', description: 'Platform bed in reclaimed teak.', price_note: 'From $3,200', image_url: 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=600&q=80', badge: null, slug: 'summit-bed-frame' },
+            { name: 'Elm Sideboard', description: 'Mid-century inspired credenza.', price_note: 'From $2,100', image_url: 'https://images.unsplash.com/photo-1592078615290-033ee584e267?w=600&q=80', badge: null, slug: 'elm-sideboard' },
+            { name: 'Atelier Desk', description: 'Minimalist writing desk with tapered legs.', price_note: 'From $1,450', image_url: 'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=600&q=80', badge: 'Popular', slug: 'atelier-desk' }
+        ];
+        renderProducts(fallback);
+    }
+
+    // ====== INQUIRIES ======
+    async function handleSubmit(e) {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.getElementById('btnText');
+        const originalText = btnText.textContent;
+        submitBtn.disabled = true;
+        btnText.innerHTML = '<span class="loading"></span> Sending...';
+        
+        const formData = {
+            name: document.getElementById('name').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            phone: document.getElementById('phone').value.trim() || null,
+            interest_type: document.getElementById('interest').value,
+            message: document.getElementById('details').value.trim(),
+            status: 'new'
+        };
+        
+        try {
+            const { data, error } = await supabaseClient.from('inquiries').insert([formData]).select();
+            if (error) throw error;
+            showToast('Thank you! We will be in touch within 24 hours.', 'success');
+            document.getElementById('contactForm').reset();
+        } catch (err) {
+            showToast('Something went wrong. Please email us directly at hello@rawcraft.co', 'error');
+        } finally {
+            submitBtn.disabled = false;
+            btnText.textContent = originalText;
+        }
+    }
+
+    function inquireAboutProduct(productId, productName) {
+        const detailsField = document.getElementById('details');
+        const interestField = document.getElementById('interest');
+        if (detailsField && interestField) {
+            interestField.value = 'collection';
+            detailsField.value = `I am interested in the ${productName}. Please send more details about customization options, available wood types, and lead times.`;
+            document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+            showToast(`Inquiry started for ${productName}`, 'success');
+        }
+    }
+
+    // ====== REALTIME ======
+    function setupRealtime() {
+        supabaseClient.channel('inquiries-channel')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inquiries' }, (payload) => {
+                console.log('New inquiry received:', payload.new);
+            }).subscribe();
+        supabaseClient.channel('products-channel')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+                loadProducts();
+            }).subscribe();
+    }
+
+    // ====== 3D VIEWER ======
+    function open3DViewer(slug, name) {
+        const modal = document.getElementById('viewerModal');
+        const content = document.getElementById('viewerContent');
+        
+        const modelMap = {
+            'gather-table': 'table', 'heritage-bookshelf': 'bookshelf',
+            'kai-coffee-table': 'coffee', 'summit-bed-frame': 'bed',
+            'elm-sideboard': 'sideboard', 'atelier-desk': 'desk'
+        };
+        const modelType = modelMap[slug] || 'table';
+        
+        content.innerHTML = `
+            <div style="padding: 2rem;">
+                <h2 style="font-family: 'Playfair Display', serif; margin-bottom: 1rem; color: var(--primary);">${name} — 3D Preview</h2>
+                <div style="background: linear-gradient(135deg, #FAF7F2 0%, #F5F0E8 100%); border-radius: 12px; height: 400px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;">
+                    <div style="text-align: center;">
+                        <div style="font-size: 4rem; margin-bottom: 1rem;">🪑</div>
+                        <p style="color: var(--muted); margin-bottom: 1rem;">Interactive 3D viewer loading...</p>
+                        <div style="display: flex; gap: 1rem; justify-content: center;">
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #C4A35A, #A08235); cursor: pointer; border: 3px solid var(--primary);" title="Oak" onclick="changeViewerWood('oak')"></div>
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #5D4E37, #3D3226); cursor: pointer;" title="Walnut" onclick="changeViewerWood('walnut')"></div>
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #A0522D, #8B4513); cursor: pointer;" title="Cherry" onclick="changeViewerWood('cherry')"></div>
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #F5DEB3, #DEB887); cursor: pointer;" title="Maple" onclick="changeViewerWood('maple')"></div>
+                        </div>
+                        <p style="color: var(--muted); font-size: 0.85rem; margin-top: 1rem;">Click wood circles to preview different finishes</p>
+                    </div>
+                    <div style="position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); color: white; padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.8rem;">
+                        🖱️ Drag to rotate • Scroll to zoom
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem;">
+                    <div style="background: white; padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">72"</div>
+                        <div style="font-size: 0.85rem; color: var(--muted);">Width</div>
+                    </div>
+                    <div style="background: white; padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">36"</div>
+                        <div style="font-size: 0.85rem; color: var(--muted);">Depth</div>
+                    </div>
+                    <div style="background: white; padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">30"</div>
+                        <div style="font-size: 0.85rem; color: var(--muted);">Height</div>
+                    </div>
+                </div>
+                <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                    <button class="btn" style="flex: 1;" onclick="closeViewer(); inquireAboutProduct('', '${name.replace(/'/g, "\\'")}')">Inquire About This Piece</button>
+                    <button class="btn btn-outline" style="flex: 1;" onclick="closeViewer()">Close Preview</button>
+                </div>
+            </div>
+        `;
+        
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeViewer() {
+        document.getElementById('viewerModal').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    function changeViewerWood(wood) {
+        showToast(`Previewing ${wood} finish`, 'success');
+    }
+
+    // ====== AI CHAT BOT ======
+    const botKnowledge = {
+        greetings: ['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening'],
+        woodTypes: {
+            keywords: ['wood', 'oak', 'walnut', 'cherry', 'maple', 'ash', 'teak', 'elm', 'material', 'timber', 'species'],
+            response: `We work with 12 premium wood species, all sustainably sourced:\n\nMost Popular:\n• White Oak — Durable, beautiful grain, great for dining tables\n• Black Walnut — Rich, dark tones, perfect for statement pieces\n• Cherry — Warm reddish-brown that deepens over time\n• Hard Maple — Light, clean look, extremely durable\n\nSpecialty Options:\n• Ash — Flexible, shock-resistant, lovely grain patterns\n• Teak — Weather-resistant, ideal for outdoor or humid spaces\n• Elm — Unique interlocking grain, very distinctive\n• Reclaimed Woods — Pine, barn wood, character-filled history\n\nAll our wood is FSC-certified or reclaimed. We finish with natural oils or low-VOC lacquers.`
+        },
+        leadTime: {
+            keywords: ['time', 'long', 'wait', 'weeks', 'months', 'delivery', 'when', 'how soon', 'rush'],
+            response: `Our current lead times are:\n\nStandard Pieces (from our collection): 6–8 weeks\nCustom Orders: 10–14 weeks depending on complexity\nRush Orders: Available for +25% fee, 4–6 weeks\n\nTimeline Breakdown:\n1. Design & Approval: 1–2 weeks\n2. Material Sourcing: 1–2 weeks\n3. Crafting: 4–8 weeks\n4. Finishing & Curing: 1–2 weeks\n5. Delivery: 1 week\n\nYou'll receive photo updates at every major stage.`
+        },
+        delivery: {
+            keywords: ['deliver', 'shipping', 'ship', 'transport', 'pickup', 'install', 'white glove', 'nationwide'],
+            response: `We offer several delivery options:\n\nWhite Glove Delivery (Recommended)\n• Available in Portland metro area\n• We place, level, and inspect in your home\n• Includes minor assembly if needed\n• Cost: $150–$400 depending on distance\n\nFreight Shipping (Nationwide)\n• Crated and insured shipping to your door\n• Curbside delivery\n• Cost: $200–$600 depending on size and distance\n• Typically takes 3–7 business days\n\nStudio Pickup (Free!)\n• Pick up from our Portland studio\n• By appointment only\n\nAll pieces are fully insured during transit.`
+        },
+        customization: {
+            keywords: ['custom', 'customize', 'modify', 'dimensions', 'size', 'bigger', 'smaller', 'change', 'adapt'],
+            response: `Absolutely! Customization is our specialty:\n\nDimensions\n• Any width, depth, or height\n• We scale proportionally to maintain design integrity\n\nWood Selection\n• Choose from any of our 12 species\n• Mix woods (e.g., walnut top with oak base)\n• Reclaimed options available\n\nFinish Options\n• Natural oil (matte, food-safe)\n• Hardwax oil (satin, durable)\n• Low-VOC lacquer (gloss levels: matte to high)\n• Custom stain matching\n\nDesign Modifications\n• Add drawers, shelves, or compartments\n• Change leg style or base design\n• Hardware selection (brass, black iron, etc.)\n\nEvery custom piece starts with a free consultation.`
+        },
+        pricing: {
+            keywords: ['price', 'cost', 'how much', 'expensive', 'cheap', 'budget', 'payment', 'deposit', 'quote'],
+            response: `Our pricing reflects true craftsmanship and premium materials:\n\nCollection Pieces (starting points):\n• Coffee Tables: $950 – $1,800\n• Dining Tables: $2,400 – $5,500\n• Bookshelves: $1,800 – $3,200\n• Bed Frames: $3,200 – $6,000\n• Desks: $1,450 – $2,800\n\nPayment Structure:\n• 50% deposit to begin\n• 25% at midpoint\n• 25% on delivery\n\nWhat's Included:\n• Design consultation\n• Material sourcing\n• Full craftsmanship\n• Natural oil finish\n• Local white-glove delivery (Portland)\n• Lifetime structural warranty\n\nCustom quotes provided after initial consultation.`
+        },
+        products: {
+            keywords: ['table', 'chair', 'bed', 'shelf', 'desk', 'bookcase', 'sideboard', 'collection', 'catalog'],
+            response: `Here are our most popular pieces:\n\nDining:\n• The Gather Table — Live edge oak, trestle base ($2,400+)\n• Elm Sideboard — Mid-century inspired credenza ($2,100+)\n\nStorage:\n• Heritage Bookshelf — Modular walnut system ($1,800+)\n\nLiving:\n• Kai Coffee Table — Low-profile ash ($950+)\n\nBedroom:\n• Summit Bed Frame — Reclaimed teak platform ($3,200+)\n\nOffice:\n• Atelier Desk — Minimalist cherry ($1,450+)\n\nEvery piece can be customized in size, wood, and finish. Click any product to see the 3D preview!`
+        },
+        contact: {
+            keywords: ['contact', 'reach', 'call', 'email', 'phone', 'visit', 'studio', 'location', 'address'],
+            response: `You can reach us several ways:\n\nEmail: hello@rawcraft.co\nPhone: (503) 555-0147\nStudio: 142 Timber Lane, Portland, OR 97205\n\nStudio Hours:\n• Monday–Friday: 9am – 6pm\n• Saturday: By appointment\n• Sunday: Closed\n\nWe recommend booking a studio visit to see wood samples and finishes. Use the contact form on our website or just ask me to connect you!`
+        },
+        default: `I'm here to help! I can assist with:\n\n• Wood types and recommendations\n• Custom sizing and modifications\n• Lead times and rush orders\n• Delivery options and costs\n• Pricing and payment structure\n• Warranty and care instructions\n\nOr I can connect you with our team for a personal consultation. What would you like to explore?`
+    };
+
+    let chatOpen = false;
+    let messageHistory = [];
+
+    function toggleChat() {
+        chatOpen = !chatOpen;
+        const container = document.getElementById('chatContainer');
+        container.style.display = chatOpen ? 'flex' : 'none';
+        if (chatOpen) setTimeout(() => document.getElementById('chatInput').focus(), 100);
+    }
+
+    function sendQuickReply(text) {
+        addChatMessage(text, 'user');
+        processBotResponse(text);
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        addChatMessage(text, 'user');
+        input.value = '';
+        processBotResponse(text);
+    }
+
+    function addChatMessage(text, sender) {
+        const container = document.getElementById('chatMessages');
+        const msg = document.createElement('div');
+        msg.className = 'message ' + sender;
+        
+        if (sender === 'bot') {
+            msg.innerHTML = '<div class="bot-name">🤖 RawCraft AI</div>' + text.replace(/\n/g, '<br>').replace(/• /g, '&bull; ');
+        } else {
+            msg.textContent = text;
+        }
+        
+        container.appendChild(msg);
+        container.scrollTop = container.scrollHeight;
+        messageHistory.push({ sender, text });
+    }
+
+    function processBotResponse(userText) {
+        const sendBtn = document.getElementById('chatSendBtn');
+        sendBtn.disabled = true;
+        
+        const container = document.getElementById('chatMessages');
+        const typing = document.createElement('div');
+        typing.id = 'typingIndicator';
+        typing.className = 'message bot';
+        typing.innerHTML = '<div class="bot-name">🤖 RawCraft AI</div><div style="display: flex; gap: 0.3rem;"><span style="width: 8px; height: 8px; background: var(--accent, #C4A77D); border-radius: 50%; animation: bounce 1.4s infinite;"></span><span style="width: 8px; height: 8px; background: var(--accent, #C4A77D); border-radius: 50%; animation: bounce 1.4s infinite 0.2s;"></span><span style="width: 8px; height: 8px; background: var(--accent, #C4A77D); border-radius: 50%; animation: bounce 1.4s infinite 0.4s;"></span></div>';
+        container.appendChild(typing);
+        container.scrollTop = container.scrollHeight;
+        
+        setTimeout(() => {
+            document.getElementById('typingIndicator')?.remove();
+            const response = generateBotResponse(userText.toLowerCase());
+            addChatMessage(response, 'bot');
+            sendBtn.disabled = false;
+        }, 800 + Math.random() * 1000);
+    }
+
+    function generateBotResponse(text) {
+        if (botKnowledge.greetings.some(g => text.includes(g))) {
+            return `Hello! Welcome to RawCraft! 🪵 I'm here to help you find or design the perfect furniture piece. What brings you in today?`;
+        }
+        for (const [key, data] of Object.entries(botKnowledge)) {
+            if (key === 'greetings' || key === 'default') continue;
+            if (data.keywords.some(k => text.includes(k))) return data.response;
+        }
+        return botKnowledge.default;
+    }
+
+    // ====== UI UTILITIES ======
+    function toggleMenu() {
+        document.getElementById('navLinks').classList.toggle('active');
+    }
+
+    function showToast(message, type = '') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast ' + type;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+    </script>
+    <style>
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); } 40% { transform: scale(1); } }
+    </style>
+</body>
+</html>
